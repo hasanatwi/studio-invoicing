@@ -1,36 +1,123 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Haddad Studio Invoicing Tool
 
-## Getting Started
+A private, mobile-friendly web app for Haddad Studio. It keeps one accurate record of clients, invoices and payments, sends retainer invoices automatically, and chases late payments with reminders.
 
-First, run the development server:
+> Correctness and data safety come before speed and feature count. A wrong or duplicate invoice is worse than a missing feature.
+
+## Tech stack
+
+- Next.js (App Router) + TypeScript
+- Tailwind CSS
+- Prisma + PostgreSQL (added in Sprint Zero, Wednesday)
+- ESLint
+
+## Getting started
+
+Requirements: Node 22 (see `.nvmrc`) and npm.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+git clone <repo-url>
+cd haddad-invoicing
+npm install
+cp .env.example .env     # then fill in the values
+npm run dev              # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Command         | What it does                 |
+| --------------- | ---------------------------- |
+| `npm run dev`   | Start the dev server         |
+| `npm run build` | Production build             |
+| `npm start`     | Run the production build     |
+| `npm run lint`  | Run ESLint                   |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Project documents
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Backlog: [`docs/BACKLOG.md`](docs/BACKLOG.md) (also `docs/backlog.csv`)
+- Requirements: Functional and Non-Functional Requirements (FR/NFR), Problem Statement and User Stories
+- API contract: OpenAPI spec; database design: approved ERD
 
-## Learn More
+## Repo conventions
 
-To learn more about Next.js, take a look at the following resources:
+### Branches
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+`main` is always working and is never committed to directly. All work happens on a short-lived branch created from the latest `main`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Format: `<type>/<issue-number>-<short-kebab-description>`
 
-## Deploy on Vercel
+| Type        | Use for                              | Example                              |
+| ----------- | ------------------------------------ | ------------------------------------ |
+| `feature/`  | New functionality (a user story)     | `feature/12-record-payment`          |
+| `fix/`      | Bug fixes                            | `fix/31-vat-rounding`                |
+| `chore/`    | Setup, tooling, dependencies         | `chore/4-prisma-setup`               |
+| `docs/`     | Documentation only                   | `docs/7-readme-conventions`          |
+| `test/`     | Tests only                           | `test/15-retainer-date-tests`        |
+| `refactor/` | Code change with no behavior change  | `refactor/22-extract-money-utils`    |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Rules: lowercase, hyphens only, no spaces, include the issue number, keep it under about 50 characters.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Commits
+
+Use [Conventional Commits](https://www.conventionalcommits.org/): `type(scope): summary`, in the present tense, under 72 characters.
+
+```
+feat(payments): reject amounts above remaining balance
+fix(invoices): round VAT half-up to the cent
+chore(db): add first Prisma migration
+```
+
+Make small commits that each do one thing.
+
+### Pull requests
+
+1. One PR = one issue. Keep it small enough to review in about 15 minutes.
+2. Open the PR against `main`. Title follows the commit format. The description links the issue (`Closes #12`), says what changed and why, and says how you tested it. Include screenshots for UI changes.
+3. Open it as a **Draft** until it is ready.
+4. Before requesting review, make sure `npm run lint` and `npm run build` pass and that you have read your own diff.
+5. At least one approval is required before merging (a mentor or teammate). Address every comment, either by changing the code or by replying with a reason.
+6. Merge with **Squash and merge**, then delete the branch.
+7. Never merge a PR with failing checks, and never force-push to `main`.
+
+### Definition of Done
+
+A task or user story is **done** only when every item below is true.
+
+**Behavior**
+- [ ] Every acceptance criterion in the issue is met, and each referenced FR/NFR is satisfied.
+- [ ] Edge cases from the requirements are handled (empty states, invalid input, errors shown to the user as friendly messages, not crashes).
+
+**Correctness and data safety** (this project's top priority)
+- [ ] Money is stored and calculated as integer cents. VAT (11%) and line totals round half-up using the single shared rule.
+- [ ] Rules that must never break (unique invoice numbers, no duplicate retainer invoices or reminders, payments never exceeding the balance, sent invoices read-only) are enforced in the database as well as in application code.
+- [ ] Anything that changes an invoice writes to the append-only history.
+
+**Quality**
+- [ ] Tests are written and passing for the new logic. Critical rules (money/VAT, invoice numbering, retainer dates, reminder schedule, duplicate prevention) have full coverage.
+- [ ] `npm run lint` and `npm run build` pass with no errors.
+- [ ] No `console.log`, commented-out code or unused files left behind.
+- [ ] All input is validated on the server.
+
+**Security**
+- [ ] The endpoint or page requires authentication (except login and password reset).
+- [ ] No secrets in the code or the repo. New environment variables are added to `.env.example`.
+
+**UI** (if applicable)
+- [ ] Works at 375 px width and up, on Chrome, Firefox and Safari.
+- [ ] Usable with the keyboard, with sufficient color contrast. Status is shown as text, not only color.
+
+**Process**
+- [ ] PR reviewed, approved and squash-merged to `main`.
+- [ ] The issue is closed and its card is in **Done** on the board.
+- [ ] README or docs updated if setup or behavior changed.
+
+### Project board
+
+Columns: **Backlog → Ready → In Progress → In Review → Done**.
+
+- Every piece of work is an issue on the board, labeled with its epic, priority (`must` / `should`) and type (`story` / `chore`).
+- Move a card to **In Progress** when you create its branch, and to **In Review** when the PR is open. Merging the PR moves it to **Done**.
+- Limit yourself to one or two cards in progress at a time.
+- The backlog is loaded from [`docs/BACKLOG.md`](docs/BACKLOG.md). To create the issues, run `./scripts/seed-issues.sh` (needs `gh` and `jq`).
+
+## Environment variables and secrets
+
+Secrets live in `.env`, which is git-ignored. Only `.env.example` (with placeholder values) is committed. Never paste real credentials into code, issues, PRs or chat.

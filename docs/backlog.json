@@ -1,0 +1,575 @@
+[
+  {
+    "id": "US-1",
+    "title": "US-1: Secure login",
+    "epic": "Access & Security",
+    "priority": "Must",
+    "story": "As Nour, I want to log in with a single private account, so that nobody else can see my clients' information.",
+    "criteria": [
+      "Only authenticated users can reach any page, API, or PDF",
+      "Sessions expire after inactivity; login is protected against brute force"
+    ],
+    "refs": "FR-001 to FR-005, NFR-030 to NFR-033",
+    "labels": [
+      "epic: access & security",
+      "priority: must",
+      "type: story"
+    ]
+  },
+  {
+    "id": "US-2",
+    "title": "US-2: Use on mobile",
+    "epic": "Access & Security",
+    "priority": "Must",
+    "story": "As Nour, I want every screen to work well on my phone, so that I can check things on the go.",
+    "criteria": [
+      "Dashboard, client, invoice, and payment screens are fully usable at phone width"
+    ],
+    "refs": "NFR-050, NFR-051, NFR-070, NFR-071",
+    "labels": [
+      "epic: access & security",
+      "priority: must",
+      "type: story"
+    ]
+  },
+  {
+    "id": "US-3",
+    "title": "US-3: Manage clients and their accounts",
+    "epic": "Clients",
+    "priority": "Must",
+    "story": "As Nour, I want to save client details and see each client's invoices and unpaid balance, so that I don't retype details and always know where each client stands.",
+    "criteria": [
+      "Save contact name, company, email, phone, billing address, default payment terms",
+      "Email is required and validated",
+      "Client page lists all invoices and total unpaid balance"
+    ],
+    "refs": "FR-020 to FR-024",
+    "labels": [
+      "epic: clients",
+      "priority: must",
+      "type: story"
+    ]
+  },
+  {
+    "id": "US-4",
+    "title": "US-4: Create and edit draft invoices",
+    "epic": "Invoices",
+    "priority": "Must",
+    "story": "As Nour, I want to create an invoice with one or more line items and edit it freely while it's a draft, so that I can bill for any work and fix mistakes before the client sees anything.",
+    "criteria": [
+      "Each line item has description, quantity, unit price",
+      "Subtotal and total calculate automatically, exact to the cent, in USD",
+      "Drafts can be edited until sent"
+    ],
+    "refs": "FR-030, FR-036",
+    "labels": [
+      "epic: invoices",
+      "priority: must",
+      "type: story"
+    ]
+  },
+  {
+    "id": "US-5",
+    "title": "US-5: Invoice options (VAT, due date, notes)",
+    "epic": "Invoices",
+    "priority": "Must",
+    "story": "As Nour, I want to set VAT, the due date, and notes on each invoice, so that every invoice fits the client.",
+    "criteria": [
+      "11% VAT on/off per invoice, on the subtotal, one rounding rule everywhere",
+      "Due date defaults from client terms and can be changed",
+      "Notes optional"
+    ],
+    "refs": "FR-031 to FR-035, NFR-020",
+    "labels": [
+      "epic: invoices",
+      "priority: must",
+      "type: story"
+    ]
+  },
+  {
+    "id": "US-6",
+    "title": "US-6: Unique sequential numbers",
+    "epic": "Invoices",
+    "priority": "Must",
+    "story": "As Nour, I want every invoice numbered sequentially in the format INV-2026-0001, with no repeats ever, so that my records are clean.",
+    "criteria": [
+      "Number assigned at send, so deleted drafts leave no gaps",
+      "Uniqueness enforced at database level; simultaneous sends cannot collide"
+    ],
+    "refs": "FR-038, FR-039, NFR-012",
+    "labels": [
+      "epic: invoices",
+      "priority: must",
+      "type: story"
+    ]
+  },
+  {
+    "id": "US-7",
+    "title": "US-7: Lock sent invoices",
+    "epic": "Invoices",
+    "priority": "Must",
+    "story": "As Nour, I want sent invoices to be impossible to edit, so that the client and I always hold the same version.",
+    "criteria": [
+      "Sent invoice is read-only at API and DB level",
+      "Client details are snapshotted at send"
+    ],
+    "refs": "FR-041, FR-042, NFR-021",
+    "labels": [
+      "epic: invoices",
+      "priority: must",
+      "type: story"
+    ]
+  },
+  {
+    "id": "US-8",
+    "title": "US-8: Void an invoice",
+    "epic": "Invoices",
+    "priority": "Must",
+    "story": "As Nour, I want to void a sent invoice with a reason, so that mistakes are corrected without breaking numbering.",
+    "criteria": [
+      "Voided invoice keeps its number and stays visible in history",
+      "Voiding stops all reminders for that invoice"
+    ],
+    "refs": "FR-043, FR-097",
+    "labels": [
+      "epic: invoices",
+      "priority: must",
+      "type: story"
+    ]
+  },
+  {
+    "id": "US-9",
+    "title": "US-9: Clear status",
+    "epic": "Invoices",
+    "priority": "Must",
+    "story": "As Nour, I want each invoice to show its status (draft, sent, partially paid, paid, overdue, or void), so that I know its state at a glance.",
+    "criteria": [
+      "Status is derived from payments, due date, and void state, never set by hand",
+      "Overdue at 00:00 Beirut time the day after the due date"
+    ],
+    "refs": "FR-044, NFR-083",
+    "labels": [
+      "epic: invoices",
+      "priority: must",
+      "type: story"
+    ]
+  },
+  {
+    "id": "US-10",
+    "title": "US-10: Professional PDF",
+    "epic": "PDF",
+    "priority": "Must",
+    "story": "As Nour, I want each invoice to have a clean PDF built from my saved business details, so that clients receive a professional document without extra work.",
+    "criteria": [
+      "Logo, business details, payment instructions entered once in settings",
+      "PDF shows logo, details, client, number, dates, line items, subtotal, VAT if any, total, payment instructions",
+      "Stored PDF is identical on every download"
+    ],
+    "refs": "FR-010 to FR-012, FR-050, FR-051, NFR-022",
+    "labels": [
+      "epic: pdf",
+      "priority: must",
+      "type: story"
+    ]
+  },
+  {
+    "id": "US-11",
+    "title": "US-11: Email an invoice",
+    "epic": "Sending",
+    "priority": "Must",
+    "story": "As Nour, I want to email an invoice with its PDF attached directly from the tool, so that I don't have to switch apps.",
+    "criteria": [
+      "Client replies go to Nour's own inbox",
+      "Failed email keeps invoice sent with a not-delivered flag; resend uses the same PDF"
+    ],
+    "refs": "FR-060 to FR-063",
+    "labels": [
+      "epic: sending",
+      "priority: must",
+      "type: story"
+    ]
+  },
+  {
+    "id": "US-12",
+    "title": "US-12: Set up a retainer",
+    "epic": "Recurring Retainers",
+    "priority": "Must",
+    "story": "As Nour, I want to set up a monthly retainer for a client, so that recurring work is billed consistently.",
+    "criteria": [
+      "Retainers are monthly only",
+      "\"Last day of month\" works in every month, including February"
+    ],
+    "refs": "FR-070, FR-072",
+    "labels": [
+      "epic: recurring retainers",
+      "priority: must",
+      "type: story"
+    ]
+  },
+  {
+    "id": "US-13",
+    "title": "US-13: Automatic monthly invoicing",
+    "epic": "Recurring Retainers",
+    "priority": "Must",
+    "story": "As Nour, I want retainer invoices created and emailed automatically on their billing day, so that I get my two days back.",
+    "criteria": [
+      "Invoice created and emailed with no action from Nour",
+      "Sent at 9:00 AM Beirut time"
+    ],
+    "refs": "FR-071, FR-076 to FR-078",
+    "labels": [
+      "epic: recurring retainers",
+      "priority: must",
+      "type: story"
+    ]
+  },
+  {
+    "id": "US-14",
+    "title": "US-14: Never bill twice",
+    "epic": "Recurring Retainers",
+    "priority": "Must",
+    "story": "As Nour, I want a guarantee that a retainer is never invoiced twice for the same month, so that I never embarrass myself with a client.",
+    "criteria": [
+      "Unique constraint on (retainer, billing month)",
+      "Retries and restarts cannot produce a second invoice or email"
+    ],
+    "refs": "FR-077, NFR-010",
+    "labels": [
+      "epic: recurring retainers",
+      "priority: must",
+      "type: story"
+    ]
+  },
+  {
+    "id": "US-15",
+    "title": "US-15: Catch up after downtime",
+    "epic": "Recurring Retainers",
+    "priority": "Must",
+    "story": "As Nour, I want missed billing days to be processed when the system comes back up, so that no month is silently skipped.",
+    "criteria": [
+      "Missed retainer invoices are created and sent on recovery"
+    ],
+    "refs": "FR-073, NFR-013",
+    "labels": [
+      "epic: recurring retainers",
+      "priority: must",
+      "type: story"
+    ]
+  },
+  {
+    "id": "US-16",
+    "title": "US-16: Pause and resume a retainer",
+    "epic": "Recurring Retainers",
+    "priority": "Should",
+    "story": "As Nour, I want to pause a retainer and resume it later, so that I can handle clients who are away.",
+    "criteria": [
+      "No invoices while paused; missed months not billed later",
+      "Resume continues from the next scheduled date"
+    ],
+    "refs": "FR-074, FR-075",
+    "labels": [
+      "epic: recurring retainers",
+      "priority: should",
+      "type: story"
+    ]
+  },
+  {
+    "id": "US-17",
+    "title": "US-17: Record payments",
+    "epic": "Payments",
+    "priority": "Must",
+    "story": "As Nour, I want to record full or partial payments against an invoice and see the remaining balance, so that I can track exactly what each client still owes.",
+    "criteria": [
+      "Payment has amount, date, method (bank transfer, cash, other)",
+      "Multiple partial payments supported",
+      "Amount rejected if <= 0 or above remaining balance"
+    ],
+    "refs": "FR-085 to FR-087, NFR-024",
+    "labels": [
+      "epic: payments",
+      "priority: must",
+      "type: story"
+    ]
+  },
+  {
+    "id": "US-18",
+    "title": "US-18: Automatic status update",
+    "epic": "Payments",
+    "priority": "Must",
+    "story": "As Nour, I want an invoice's status to switch to partially paid or paid on its own, so that I never update it by hand.",
+    "criteria": [
+      "Balance > 0 gives partially paid; balance 0 gives paid"
+    ],
+    "refs": "FR-088",
+    "labels": [
+      "epic: payments",
+      "priority: must",
+      "type: story"
+    ]
+  },
+  {
+    "id": "US-19",
+    "title": "US-19: Correct a payment (reversal)",
+    "epic": "Payments",
+    "priority": "Should",
+    "story": "As Nour, I want to reverse a payment I recorded by mistake, so that my balances are correct and the history stays complete.",
+    "criteria": [
+      "Original payment is never edited or deleted; a reversal is recorded",
+      "A payment can be reversed once; balance and status recalculated",
+      "Reversal is logged in invoice history"
+    ],
+    "refs": "FR-089",
+    "labels": [
+      "epic: payments",
+      "priority: should",
+      "type: story"
+    ]
+  },
+  {
+    "id": "US-20",
+    "title": "US-20: Reminder schedule",
+    "epic": "Automatic Reminders",
+    "priority": "Must",
+    "story": "As Nour, I want reminders sent automatically on a fixed schedule in the morning, Beirut time, so that I don't have to chase clients myself.",
+    "criteria": [
+      "3 days before due, on due date, 7 and 14 days after (firmer tone)",
+      "Sent at 9:00 AM Beirut time, never overnight"
+    ],
+    "refs": "FR-095, FR-098",
+    "labels": [
+      "epic: automatic reminders",
+      "priority: must",
+      "type: story"
+    ]
+  },
+  {
+    "id": "US-21",
+    "title": "US-21: Never a duplicate reminder",
+    "epic": "Automatic Reminders",
+    "priority": "Must",
+    "story": "As a Client, I want to receive each reminder at most once, so that I'm not spammed.",
+    "criteria": [
+      "Unique constraint on (invoice, reminder stage)"
+    ],
+    "refs": "NFR-011",
+    "labels": [
+      "epic: automatic reminders",
+      "priority: must",
+      "type: story"
+    ]
+  },
+  {
+    "id": "US-22",
+    "title": "US-22: Reminders reflect what's actually owed",
+    "epic": "Automatic Reminders",
+    "priority": "Must",
+    "story": "As Nour, I want reminders to stop the moment an invoice is paid or voided, and to state the remaining balance when it's partly paid.",
+    "criteria": [
+      "No reminders once paid or voided, even if scheduled that day",
+      "Reminders state remaining balance, not original total"
+    ],
+    "refs": "FR-096, FR-097, FR-101, NFR-014",
+    "labels": [
+      "epic: automatic reminders",
+      "priority: must",
+      "type: story"
+    ]
+  },
+  {
+    "id": "US-23",
+    "title": "US-23: Editable reminder wording",
+    "epic": "Automatic Reminders",
+    "priority": "Should",
+    "story": "As Nour, I want to edit the text of each of the four reminders, using placeholders for client name, invoice number, amount due, due date, and days late.",
+    "criteria": [
+      "Unknown placeholder rejected and named",
+      "Live preview with placeholders filled in"
+    ],
+    "refs": "FR-099 to FR-103, NFR-053",
+    "labels": [
+      "epic: automatic reminders",
+      "priority: should",
+      "type: story"
+    ]
+  },
+  {
+    "id": "US-24",
+    "title": "US-24: Pause reminders per client",
+    "epic": "Automatic Reminders",
+    "priority": "Should",
+    "story": "As Nour, I want to pause reminders for a specific client, because sometimes I accept that a client will delay payment.",
+    "criteria": [
+      "On resume, only stages with future dates are sent"
+    ],
+    "refs": "FR-104",
+    "labels": [
+      "epic: automatic reminders",
+      "priority: should",
+      "type: story"
+    ]
+  },
+  {
+    "id": "US-25",
+    "title": "US-25: See who owes me what",
+    "epic": "Dashboard",
+    "priority": "Must",
+    "story": "As Nour, I want one screen showing total outstanding, total overdue, and the overdue invoices sorted by days late, so that I can answer \"who owes me what?\" in seconds.",
+    "criteria": [
+      "Total outstanding and total overdue shown",
+      "Overdue list sorted by days late, descending",
+      "Recording a payment takes 2 taps or fewer from this screen"
+    ],
+    "refs": "FR-110, FR-111, FR-114, NFR-004, NFR-051",
+    "labels": [
+      "epic: dashboard",
+      "priority: must",
+      "type: story"
+    ]
+  },
+  {
+    "id": "US-26",
+    "title": "US-26: Collections and upcoming retainers",
+    "epic": "Dashboard",
+    "priority": "Should",
+    "story": "As Nour, I want the dashboard to show the amount collected this month and the retainer invoices going out in the next 7 days, so that I can track cash flow and avoid surprises.",
+    "criteria": [
+      "Collected this month = payments minus reversals (Beirut calendar month)",
+      "Upcoming list excludes paused and ended retainers"
+    ],
+    "refs": "FR-112, FR-113",
+    "labels": [
+      "epic: dashboard",
+      "priority: should",
+      "type: story"
+    ]
+  },
+  {
+    "id": "US-27",
+    "title": "US-27: Invoice timeline",
+    "epic": "History & Data Safety",
+    "priority": "Must",
+    "story": "As Nour, I want each invoice to show a timeline of events (created, sent, each reminder, each payment, voided), so that I know exactly what happened and when.",
+    "criteria": [
+      "Append-only; entries cannot be edited or deleted"
+    ],
+    "refs": "FR-120, FR-121, NFR-023",
+    "labels": [
+      "epic: history & data safety",
+      "priority: must",
+      "type: story"
+    ]
+  },
+  {
+    "id": "US-28",
+    "title": "US-28: Failed email alerts and catch-up",
+    "epic": "History & Data Safety",
+    "priority": "Should",
+    "story": "As Nour, I want failed emails to be visible and missed bills to be sent as soon as the system is back, so that no month is skipped without anyone noticing.",
+    "criteria": [
+      "Failed emails appear on the dashboard and in invoice history",
+      "Missed billing sent on recovery"
+    ],
+    "refs": "FR-122, NFR-013, NFR-015",
+    "labels": [
+      "epic: history & data safety",
+      "priority: should",
+      "type: story"
+    ]
+  },
+  {
+    "id": "T-1",
+    "title": "T-1: Initialize Next.js project",
+    "epic": "Sprint Zero",
+    "priority": "Must",
+    "story": "Scaffold Next.js (TypeScript, App Router, Tailwind, ESLint).",
+    "criteria": [
+      "App builds and lints cleanly"
+    ],
+    "refs": "Sprint Zero (Mon)",
+    "labels": [
+      "epic: sprint zero",
+      "priority: must",
+      "type: chore"
+    ]
+  },
+  {
+    "id": "T-2",
+    "title": "T-2: Repo conventions in README",
+    "epic": "Sprint Zero",
+    "priority": "Must",
+    "story": "Branch naming, PR rules, definition of done.",
+    "criteria": [
+      "README documents all three"
+    ],
+    "refs": "Sprint Zero (Tue)",
+    "labels": [
+      "epic: sprint zero",
+      "priority: must",
+      "type: chore"
+    ]
+  },
+  {
+    "id": "T-3",
+    "title": "T-3: Project board and backlog",
+    "epic": "Sprint Zero",
+    "priority": "Must",
+    "story": "Create the board and load the backlog from Discovery.",
+    "criteria": [
+      "All user stories present with epic and priority"
+    ],
+    "refs": "Sprint Zero (Tue)",
+    "labels": [
+      "epic: sprint zero",
+      "priority: must",
+      "type: chore"
+    ]
+  },
+  {
+    "id": "T-4",
+    "title": "T-4: Prisma setup and schema from approved ERD",
+    "epic": "Sprint Zero",
+    "priority": "Must",
+    "story": "Initialize Prisma, translate ERD to schema.prisma, run first migration.",
+    "criteria": [
+      "Migration applies on a clean database"
+    ],
+    "refs": "Sprint Zero (Wed)",
+    "labels": [
+      "epic: sprint zero",
+      "priority: must",
+      "type: chore"
+    ]
+  },
+  {
+    "id": "T-5",
+    "title": "T-5: Seed data and query verification",
+    "epic": "Sprint Zero",
+    "priority": "Must",
+    "story": "Write seed data and verify queries.",
+    "criteria": [
+      "Seed runs repeatably; sample queries return expected rows"
+    ],
+    "refs": "Sprint Zero (Thu)",
+    "labels": [
+      "epic: sprint zero",
+      "priority: must",
+      "type: chore"
+    ]
+  },
+  {
+    "id": "T-6",
+    "title": "T-6: Environment variables and secrets hygiene",
+    "epic": "Sprint Zero",
+    "priority": "Must",
+    "story": "Document env vars, keep secrets out of the repo.",
+    "criteria": [
+      "No secrets committed; .env.example is up to date"
+    ],
+    "refs": "Sprint Zero (Fri), NFR-036",
+    "labels": [
+      "epic: sprint zero",
+      "priority: must",
+      "type: chore"
+    ]
+  }
+]
