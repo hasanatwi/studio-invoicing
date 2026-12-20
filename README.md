@@ -8,7 +8,7 @@ A private, mobile-friendly web app for Haddad Studio. It keeps one accurate reco
 
 - Next.js (App Router) + TypeScript
 - Tailwind CSS
-- Prisma + PostgreSQL (added in Sprint Zero, Wednesday)
+- Prisma 7 + PostgreSQL
 - ESLint
 
 ## Getting started
@@ -29,6 +29,38 @@ npm run dev              # http://localhost:3000
 | `npm run build` | Production build             |
 | `npm start`     | Run the production build     |
 | `npm run lint`  | Run ESLint                   |
+
+## Database (Prisma + PostgreSQL)
+
+The schema in `prisma/schema.prisma` is a direct translation of the approved ERD: 15 tables and 6 enums. Table and column names match the ERD (snake_case) through `@@map` / `@map`. Money is stored as integer cents (`BigInt`). Invoice status is not stored; it is derived (US-9).
+
+### First-time setup
+
+1. Start PostgreSQL. With Docker:
+   ```bash
+   docker run --name haddad-db -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=haddad_invoicing -p 5432:5432 -d postgres:16
+   ```
+2. Copy `.env.example` to `.env` (the default `DATABASE_URL` matches the command above).
+3. Create the first migration **without applying it**:
+   ```bash
+   npx prisma migrate dev --create-only --name init
+   ```
+4. Open the new `prisma/migrations/<timestamp>_init/migration.sql` and paste the contents of `prisma/manual/check_constraints.sql` at the end. Prisma cannot express CHECK constraints, so they are added by hand.
+5. Apply it:
+   ```bash
+   npx prisma migrate dev
+   ```
+6. Check it worked: `npx prisma migrate status` should say the database schema is up to date.
+
+### Day-to-day
+
+| Command                                   | What it does                            |
+| ----------------------------------------- | --------------------------------------- |
+| `npx prisma migrate dev --name <change>`  | Create and apply a migration            |
+| `npx prisma generate`                     | Regenerate the client in `src/generated/prisma` |
+| `npx prisma studio`                       | Browse the data                         |
+
+Never edit a migration that has already been applied or merged. Create a new one instead.
 
 ## Project documents
 

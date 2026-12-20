@@ -1,0 +1,385 @@
+// Haddad Studio Invoicing Tool: translated from the approved ERD (DBML).
+//
+// Conventions
+//  - Models are PascalCase; tables and columns keep the ERD's snake_case names
+//    through @@map / @map, so the database matches the ERD exactly.
+//  - All money is integer cents stored as BigInt (bigint in Postgres).
+//  - Invoice status (draft/sent/partially_paid/paid/overdue/void) is NOT stored.
+//    It is derived from sent_at, voided_at, due_date and payments (US-9).
+//  - CHECK constraints are not expressible in Prisma. They live in
+//    prisma/manual/check_constraints.sql and are added to a migration by hand.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------- Enums ----------
+
+enum PaymentMethod {
+  bank_transfer
+  cash
+  other
+
+  @@map("payment_method")
+}
+
+enum ReminderStage {
+  before_due_3
+  on_due
+  after_7
+  after_14
+
+  @@map("reminder_stage")
+}
+
+enum ReminderStatus {
+  pending
+  sent
+  failed
+
+  @@map("reminder_status")
+}
+
+enum EmailType {
+  invoice
+  reminder
+  owner_alert
+
+  @@map("email_type")
+}
+
+enum EmailStatus {
+  sent
+  failed
+
+  @@map("email_status")
+}
+
+enum InvoiceEventType {
+  created
+  sent
+  reminder_sent
+  payment_recorded
+  payment_reversed
+  voided
+  email_failed
+
+  @@map("invoice_event_type")
+}
+
+// ---------- Auth ----------
+
+/// The one owner login (FR-001)
+model User {
+  id               Int       @id @default(autoincrement())
+  email            String    @unique
+  passwordHash     String    @map("password_hash")
+  /// 5 failures triggers lock (FR-003)
+  failedLoginCount Int       @default(0) @map("failed_login_count")
+  /// End of 15-minute lockout (FR-003)
+  lockedUntil      DateTime? @map("locked_until") @db.Timestamptz(6)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  passwordResetTokens PasswordResetToken[]
+  businessSettings    BusinessSettings?
+
+  @@map("users")
+}
+
+/// Forgot password (FR-004, FR-005)
+model PasswordResetToken {
+  id        Int       @id @default(autoincrement())
+  userId    Int       @map("user_id")
+  tokenHash String    @unique @map("token_hash")
+  /// 1 hour expiry (FR-005)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  /// Non-null means already used
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("password_reset_tokens")
+}
+
+/// Business details, one row (FR-010, FR-011)
+model BusinessSettings {
+  id                  Int       @id @default(autoincrement())
+  /// Unique, so there can only ever be one settings row per user
+  userId              Int       @unique @map("user_id")
+  businessName        String    @map("business_name")
+  address             String?
+  /// Shown on PDF and used as Reply-To (FR-061)
+  email               String?
+  phone               String?
+  /// Path to PNG/JPG (FR-010, FR-012)
+  logoPath            String?   @map("logo_path")
+  /// Bank details on every PDF (FR-011)
+  paymentInstructions String?   @map("payment_instructions") @db.VarChar(1000)
+  updatedAt           DateTime? @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("business_settings")
+}
+
+// ---------- Clients ----------
+
+model Client {
+  id               Int       @id @default(autoincrement())
+  contactName      String    @map("contact_name")
+  companyName      String?   @map("company_name")
+  /// Invoices and reminders go here
+  email            String
+  phone            String?
+  billingAddress   String?   @map("billing_address")
+  /// Due date = issue date + this (FR-033)
+  paymentTermsDays Int       @map("payment_terms_days")
+  /// FR-104
+  remindersPaused  Boolean   @default(false) @map("reminders_paused")
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  /// Edits never change sent invoices (FR-022)
+  updatedAt        DateTime? @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  invoices  Invoice[]
+  retainers Retainer[]
+
+  @@map("clients")
+}
+
+// ---------- Invoices ----------
+
+model Invoice {
+  id            Int       @id @default(autoincrement())
+  clientId      Int       @map("client_id")
+  /// Set only for retainer invoices
+  retainerId    Int?      @map("retainer_id")
+  /// First day of the billed month
+  billingMonth  DateTime? @map("billing_month") @db.Date
+  /// INV-YYYY-NNNN, assigned at send (FR-038)
+  invoiceNumber String?   @unique @map("invoice_number")
+  issueDate     DateTime  @map("issue_date") @db.Date
+  /// Must be >= issue_date (FR-034), see check_constraints.sql
+  dueDate       DateTime  @map("due_date") @db.Date
+  vatEnabled    Boolean   @map("vat_enabled")
+  vatRate       Decimal   @default(11.00) @map("vat_rate") @db.Decimal(5, 2)
+  subtotalCents BigInt    @map("subtotal_cents")
+  /// Rounded half-up, 0 when VAT is off
+  vatCents      BigInt    @map("vat_cents")
+  totalCents    BigInt    @map("total_cents")
+  notes         String?   @db.VarChar(500)
+  /// Client name copied at send, null while draft (FR-022)
+  billToName    String?   @map("bill_to_name")
+  /// Client email copied at send, null while draft (FR-022)
+  billToEmail   String?   @map("bill_to_email")
+  /// Client address copied at send, null while draft (FR-022)
+  billToAddress String?   @map("bill_to_address")
+  /// Generated once at send (FR-051)
+  pdfPath       String?   @map("pdf_path")
+  /// Null means draft
+  sentAt        DateTime? @map("sent_at") @db.Timestamptz(6)
+  /// Not delivered flag (FR-063)
+  emailFailed   Boolean   @default(false) @map("email_failed")
+  /// Non-null means void
+  voidedAt      DateTime? @map("voided_at") @db.Timestamptz(6)
+  /// Required when voiding (FR-043)
+  voidReason    String?   @map("void_reason")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime? @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  client    Client    @relation(fields: [clientId], references: [id])
+  retainer  Retainer? @relation(fields: [retainerId], references: [id])
+  lineItems InvoiceLineItem[]
+  payments  Payment[]
+  reminders Reminder[]
+  emailLogs EmailLog[]
+  events    InvoiceEvent[]
+
+  /// A retainer can never produce two invoices for the same month (NFR-010)
+  @@unique([retainerId, billingMonth])
+  @@index([clientId])
+  @@index([dueDate])
+  @@map("invoices")
+}
+
+model InvoiceLineItem {
+  id             Int     @id @default(autoincrement())
+  invoiceId      Int     @map("invoice_id")
+  description    String
+  quantity       Decimal @db.Decimal(10, 2)
+  unitPriceCents BigInt  @map("unit_price_cents")
+  /// Rounded half-up (FR-030)
+  lineTotalCents BigInt  @map("line_total_cents")
+
+  /// Cascade so a draft can be deleted together with its lines (FR-036)
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
+  @@map("invoice_line_items")
+}
+
+/// Invoice number counter (FR-038, FR-039)
+model InvoiceSequence {
+  id         Int @id @default(autoincrement())
+  /// Sequence resets each January 1
+  year       Int @unique
+  lastNumber Int @default(0) @map("last_number")
+
+  @@map("invoice_sequences")
+}
+
+// ---------- Payments ----------
+// Record inside a transaction that first locks the invoice row
+// (SELECT ... FOR UPDATE), then computes the balance, checks the amount and
+// inserts the payment, so two simultaneous payments cannot exceed the
+// remaining balance (FR-086). This is application logic, not schema.
+
+model Payment {
+  id          Int           @id @default(autoincrement())
+  invoiceId   Int           @map("invoice_id")
+  /// > 0 (see check_constraints.sql) and <= remaining balance (FR-086)
+  amountCents BigInt        @map("amount_cents")
+  paymentDate DateTime      @map("payment_date") @db.Date
+  method      PaymentMethod
+  note        String?
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  invoice  Invoice          @relation(fields: [invoiceId], references: [id])
+  reversal PaymentReversal?
+  events   InvoiceEvent[]
+
+  @@index([invoiceId])
+  @@index([paymentDate])
+  @@map("payments")
+}
+
+model PaymentReversal {
+  id          Int      @id @default(autoincrement())
+  /// A payment is reversed only once
+  paymentId   Int      @unique @map("payment_id")
+  /// Equals the original payment (FR-089)
+  amountCents BigInt   @map("amount_cents")
+  reversedAt  DateTime @map("reversed_at") @db.Timestamptz(6)
+
+  payment Payment @relation(fields: [paymentId], references: [id])
+
+  @@map("payment_reversals")
+}
+
+// ---------- Retainers ----------
+
+/// Recurring monthly billing (FR-070 to FR-075)
+model Retainer {
+  id            Int       @id @default(autoincrement())
+  clientId      Int       @map("client_id")
+  vatEnabled    Boolean   @map("vat_enabled")
+  /// 1 to 28, null if last day (see check_constraints.sql)
+  billingDay    Int?      @map("billing_day")
+  billOnLastDay Boolean   @default(false) @map("bill_on_last_day")
+  startDate     DateTime  @map("start_date") @db.Date
+  endDate       DateTime? @map("end_date") @db.Date
+  isPaused      Boolean   @default(false) @map("is_paused")
+  pausedAt      DateTime? @map("paused_at") @db.Timestamptz(6)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  client    Client             @relation(fields: [clientId], references: [id])
+  lineItems RetainerLineItem[]
+  invoices  Invoice[]
+
+  @@map("retainers")
+}
+
+model RetainerLineItem {
+  id             Int     @id @default(autoincrement())
+  retainerId     Int     @map("retainer_id")
+  /// Supports {month} placeholder (FR-078)
+  description    String
+  quantity       Decimal @db.Decimal(10, 2)
+  unitPriceCents BigInt  @map("unit_price_cents")
+
+  retainer Retainer @relation(fields: [retainerId], references: [id], onDelete: Cascade)
+
+  @@index([retainerId])
+  @@map("retainer_line_items")
+}
+
+// ---------- Reminders ----------
+
+model ReminderTemplate {
+  id        Int           @id @default(autoincrement())
+  stage     ReminderStage @unique
+  subject   String
+  /// Placeholders like {client_name}, {amount_due}
+  body      String
+  updatedAt DateTime?     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  reminders Reminder[]
+
+  @@map("reminder_templates")
+}
+
+/// Junction between invoices and reminder_templates
+model Reminder {
+  id             Int            @id @default(autoincrement())
+  invoiceId      Int            @map("invoice_id")
+  stage          ReminderStage
+  /// Supports catch-up after downtime
+  scheduledFor   DateTime       @map("scheduled_for") @db.Timestamptz(6)
+  status         ReminderStatus @default(pending)
+  recipientEmail String         @map("recipient_email")
+  sentAt         DateTime?      @map("sent_at") @db.Timestamptz(6)
+
+  invoice  Invoice          @relation(fields: [invoiceId], references: [id])
+  template ReminderTemplate @relation(fields: [stage], references: [stage])
+  emailLogs EmailLog[]
+  events    InvoiceEvent[]
+
+  /// An invoice can never receive the same reminder twice (NFR-011)
+  @@unique([invoiceId, stage])
+  @@index([scheduledFor])
+  @@map("reminders")
+}
+
+// ---------- Email log and history ----------
+
+model EmailLog {
+  id             Int         @id @default(autoincrement())
+  invoiceId      Int?        @map("invoice_id")
+  reminderId     Int?        @map("reminder_id")
+  type           EmailType
+  recipientEmail String      @map("recipient_email")
+  status         EmailStatus
+  attemptNo      Int         @default(1) @map("attempt_no")
+  errorMessage   String?     @map("error_message")
+  attemptedAt    DateTime    @map("attempted_at") @db.Timestamptz(6)
+
+  invoice  Invoice?  @relation(fields: [invoiceId], references: [id])
+  reminder Reminder? @relation(fields: [reminderId], references: [id])
+
+  @@index([invoiceId, attemptedAt])
+  @@map("email_log")
+}
+
+/// Append-only timeline (FR-120, FR-121)
+model InvoiceEvent {
+  id         Int              @id @default(autoincrement())
+  invoiceId  Int              @map("invoice_id")
+  eventType  InvoiceEventType @map("event_type")
+  paymentId  Int?             @map("payment_id")
+  reminderId Int?             @map("reminder_id")
+  /// Address, amount, method, reason
+  details    Json?
+  occurredAt DateTime         @map("occurred_at") @db.Timestamptz(6)
+
+  invoice  Invoice   @relation(fields: [invoiceId], references: [id])
+  payment  Payment?  @relation(fields: [paymentId], references: [id])
+  reminder Reminder? @relation(fields: [reminderId], references: [id])
+
+  @@index([invoiceId, occurredAt])
+  @@map("invoice_events")
+}
