@@ -16,12 +16,14 @@ A private, mobile-friendly web app for Haddad Studio. It keeps one accurate reco
 Requirements: Node 22 (see `.nvmrc`) and npm.
 
 ```bash
-git clone <repo-url>
-cd haddad-invoicing
+git clone https://github.com/hasanatwi/studio-invoicing.git
+cd studio-invoicing
 npm install
 cp .env.example .env     # then fill in the values
 npm run dev              # http://localhost:3000
 ```
+
+`npm install` also generates the Prisma client. To set up the database, see [Database](#database-prisma--postgresql).
 
 | Command         | What it does                 |
 | --------------- | ---------------------------- |
@@ -29,6 +31,8 @@ npm run dev              # http://localhost:3000
 | `npm run build` | Production build             |
 | `npm start`     | Run the production build     |
 | `npm run lint`  | Run ESLint                   |
+| `npm run db:seed` | Erase the local database and load sample data |
+| `npm run db:check` | Verify queries against the seeded data |
 
 ## Database (Prisma + PostgreSQL)
 
@@ -41,16 +45,20 @@ The schema in `prisma/schema.prisma` is a direct translation of the approved ERD
    docker run --name haddad-db -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=haddad_invoicing -p 5432:5432 -d postgres:16
    ```
 2. Copy `.env.example` to `.env` (the default `DATABASE_URL` matches the command above).
-3. Create the first migration **without applying it**:
-   ```bash
-   npx prisma migrate dev --create-only --name init
-   ```
-4. Open the new `prisma/migrations/<timestamp>_init/migration.sql` and paste the contents of `prisma/manual/check_constraints.sql` at the end. Prisma cannot express CHECK constraints, so they are added by hand.
-5. Apply it:
+3. Apply the migrations:
    ```bash
    npx prisma migrate dev
    ```
-6. Check it worked: `npx prisma migrate status` should say the database schema is up to date.
+4. Load the sample data. **This erases every table first**, so it refuses non-local databases by default:
+   ```bash
+   npm run db:seed
+   ```
+5. Verify the queries against the seeded data. Every line should say `PASS`:
+   ```bash
+   npm run db:check
+   ```
+
+The CHECK constraints in `prisma/manual/check_constraints.sql` are already part of the first migration. Prisma cannot express them in the schema, so any new ones must be added to a migration by hand (create it with `--create-only`, edit it, then apply it).
 
 ### Day-to-day
 
